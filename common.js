@@ -116,7 +116,46 @@ function timer(remaining, total, onTick) {
   clearInterval(clock); clock = setInterval(tick, 100); tick();
   return el;
 }
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A device can ask for less movement. The player can still turn the animations on here, and that choice is kept on the device.
+const asksCalm = matchMedia('(prefers-reduced-motion: reduce)').matches, calm = asksCalm && localStorage.getItem('motion') !== '1';
+if (asksCalm && !calm) for (const sheet of document.styleSheets) {
+  let rules; try { rules = sheet.cssRules; } catch { continue; } // the fonts come from another site
+  for (const r of rules) if (/prefers-reduced-motion/.test(r.media?.mediaText)) r.media.mediaText = /reduce\)/.test(r.media.mediaText) ? 'not all' : 'all';
+}
+const motionNote = () => asksCalm && (calm
+  ? h('div.motion', {}, h('span', {}, 'Animations are off, because this device asks for less movement.'), h('button.hot', { type: 'button', id: 'moton', onclick: () => { localStorage.setItem('motion', '1'); location.reload(); } }, 'Turn on animations'))
+  : h('div.motion.on', {}, h('button', { type: 'button', onclick: () => { localStorage.removeItem('motion'); location.reload(); } }, 'Turn off animations')));
+
+/* ---------- Slow computers ---------- */
+// Runs f after ms of pictures that were really drawn, so a title on a slow computer is never gone before it was seen.
+// spare: the longest extra wait. It also keeps things going in a tab nobody is looking at.
+function onScreen(ms, f, spare = 1200) {
+  let left = ms, last = 0, over = false;
+  const end = () => { if (over) return; over = true; clearTimeout(late); f(); }, late = setTimeout(end, ms + spare);
+  requestAnimationFrame(function run(t) { if (over) return; if (last) left -= Math.min(t - last, 50); last = t; if (left <= 0) end(); else requestAnimationFrame(run); });
+  return () => { over = true; clearTimeout(late); };
+}
+// Smooth mode leaves out blurred glass and soft shadows, which old computers draw very slowly. Every transition stays.
+// It comes on by itself when the pictures come too slowly. The teacher can also choose: '1' on, '0' off.
+let smooth = false;
+const setSmooth = on => { smooth = on; document.documentElement.classList.toggle('smooth', on); dispatchEvent(new Event('smooth')); };
+(() => {
+  const chosen = localStorage.getItem('smooth');
+  if (chosen) return setSmooth(chosen === '1');
+  try { // no graphics card at all
+    const gl = document.createElement('canvas').getContext('webgl'), info = gl?.getExtension('WEBGL_debug_renderer_info');
+    if (!gl || /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) setSmooth(true);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* then the speed decides */ }
+  let last = 0, sum = 0, n = 0, slow = 0;
+  requestAnimationFrame(function look(t) {
+    if (smooth || localStorage.getItem('smooth')) return;
+    const d = t - last; last = t;
+    if (document.hidden || d > 1500) sum = n = 0;
+    else { sum += d; n++; if (sum > 2000) { slow = sum / n > 34 ? slow + 1 : 0; sum = n = 0; if (slow > 1) return setSmooth(true); } }
+    requestAnimationFrame(look);
+  });
+})();
 const picture = name => name && h('img.pic', { src: `media/${name}`, alt: '' });
 
 // Weapons: [picture, name, what it does, needs a target]

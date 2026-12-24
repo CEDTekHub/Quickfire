@@ -14,7 +14,7 @@ async function titleScreen() {
   const box = h('div.joinbox', {}, h('form', { onsubmit: e => { e.preventDefault(); const p = pin.value.replace(/\D/g, ''); if (p) history.replaceState(null, '', `./?pin=${p}`); nameScreen(p); } }, pin, h(local ? 'button' : 'button.hot', {}, 'Join')),
     local && h('button.hot', { id: 'host', onclick: () => { location.href = 'host.html'; } }, 'Host a game'), rejoin(), kept() && h('button', { onclick: practice }, practiceLabel(kept().questions.length)));
   page = titleScreen;
-  show(h('div.toptabs', {}, langTabs()), welcomeScreen(box, [h('div.row', {}, h('button', { onclick: profileScreen }, 'My progress'), !webbed && h('button', { onclick: askHomework }, 'Homework'), helpButton(), languagePicker()), aboutLink()]));
+  show(h('div.toptabs', {}, langTabs()), welcomeScreen(box, [motionNote(), h('div.row', {}, h('button', { onclick: profileScreen }, 'My progress'), !webbed && h('button', { onclick: askHomework }, 'Homework'), helpButton(), languagePicker()), aboutLink()]));
 }
 
 /* ---------- Nickname and avatar ---------- */
@@ -53,7 +53,7 @@ function nameScreen(pin, hw) { // hw: homework to start instead of a live game
     enter({ ...r, name: name.value });
   });
   setWorld('hall');
-  show(h('div.toptabs', {}, langTabs()), h('div.mid', {}, h('form.panel.card', { onsubmit: join }, brandLogo(), preview, name, picks, colors, extras, h('label.check', { style: 'justify-content:center' }, save, mine), h('button.hot.joinbar', { style: 'min-height:3.5rem' }, hw ? 'Start' : 'Join game'), !hw && rejoin(pin),
+  show(h('div.toptabs', {}, langTabs()), h('div.mid', {}, h('form.panel.card', { onsubmit: join }, brandLogo(), motionNote(), preview, name, picks, colors, extras, h('label.check', { style: 'justify-content:center' }, save, mine), h('button.hot.joinbar', { style: 'min-height:3.5rem' }, hw ? 'Start' : 'Join game'), !hw && rejoin(pin),
     h('button', { type: 'button', onclick: () => { history.replaceState(null, '', './'); titleScreen(); } }, hw ? 'Back' : 'Use a different PIN')), aboutLink()));
 }
 

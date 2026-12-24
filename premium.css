@@ -247,3 +247,16 @@ h2:not(.metal,.grad), h3, .ask h1, .mid > h1:not(.metal,.grad), .phone main h1:n
 @media (max-width: 720px) { .guards .g-a { top: 4.3rem; width: min(42vw,22vh) !important; } .guards .g-b, .guards .g-d { top: 15vh; width: min(30vw,16vh) !important; } .welcome1 { padding: calc(4.6rem + 22vh) 1.2rem .6rem; gap: 1.1rem; } .phone .about { margin: .2rem auto; } }
 @media (min-width: 721px) { .guards .g-a { display: none; } }
 .phone .play .piece { font-size: clamp(1.15rem,5vw,1.7rem) !important; } @media (orientation: landscape) and (max-height: 520px) { .phone .play .piece { font-size: 1.15rem !important; } }
+
+/* Titles hold at their first step until the first picture is drawn. */
+#shout.prep, #shout.prep * { animation-play-state: paused !important; }
+/* The switch for devices that ask for less movement. */
+.motion { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: .8rem 1.1rem; border-radius: 1.4rem; background: rgba(45,8,95,.82); color: #fff; font-weight: 600; text-align: center; } .motion button { min-height: 44px; } .motion.on { padding: 0; background: none; }
+/* Smooth mode: the same moves without blurred glass, soft shadows and layers nobody can see. */
+.smooth *, .smooth *::before, .smooth *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.smooth .panel, .smooth .gate { background-color: rgba(52,14,112,.8); }
+.smooth .bossart, .smooth .wart, .smooth .crest, .smooth #shout .huge b, .smooth #curtain b { filter: none; }
+.smooth #shout .huge b { color: #fff; background: none; text-shadow: 0 .025em 0 #fff, 0 .05em 0 var(--hue), 0 .085em 0 var(--b); animation: sletter .38s calc(.16s + var(--i)*.035s) cubic-bezier(.2,1.4,.4,1) backwards; }
+.smooth #shout .rays, .smooth #shout .vista .life, .smooth #shout .vista .blob, .smooth #shout .vista .beams, .smooth #shout .vista .motes { display: none; }
+.smooth #shout .vista * { animation: none !important; }
+.smooth.covered #world, .smooth.covered #app { visibility: hidden; }

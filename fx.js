@@ -70,8 +70,8 @@ function canvas() {
   if (!sky?.isConnected) { sky = h('canvas', { id: 'fx', 'aria-hidden': 'true' }); document.body.append(sky); pen = sky.getContext('2d'); size(); }
 }
 // Drawn a little coarser on huge screens, so old classroom computers keep up.
-function size() { if (!sky) return; ratio = Math.min(1.5, devicePixelRatio || 1, 1600 / innerWidth); sky.width = innerWidth * ratio; sky.height = innerHeight * ratio; }
-addEventListener('resize', size);
+function size() { if (!sky) return; ratio = Math.min(smooth ? .75 : 1.5, devicePixelRatio || 1, (smooth ? 960 : 1600) / innerWidth); sky.width = innerWidth * ratio; sky.height = innerHeight * ratio; }
+addEventListener('resize', size); addEventListener('smooth', size);
 function add(thing) {
   if (!fxOn()) return;
   canvas(); thing.born = performance.now() + (thing.wait ?? 0); things.push(thing);

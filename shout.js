@@ -18,7 +18,7 @@ const HITS = {
 
 /* ---------- The big screen ---------- */
 let shoutNow, shoutTimer;
-function hush() { clearTimeout(shoutTimer); shoutNow = null; document.getElementById('shout')?.remove(); document.getElementById('glow')?.remove(); }
+function hush() { shoutTimer?.(); shoutNow = null; document.documentElement.classList.remove('covered'); document.getElementById('shout')?.remove(); document.getElementById('glow')?.remove(); }
 // k: level, hot or gold. top: the small sign. big: the words that slam in. sub: one line under them. face: a picture.
 function shout({ k = 'level', n = 1, top, big, sub, face, ms = 1700, vista }) {
   if (!shouts) return;
@@ -29,33 +29,39 @@ function shout({ k = 'level', n = 1, top, big, sub, face, ms = 1700, vista }) {
   const el = layer('shout', vista && worlds && h('div.vista', {}, worldArt(vista)), h('div.dim'), h('div.rays'), h('div.boomring'), h('div.boomring.two'),
     h(`div.core${face ? '.faced' : ''}`, {}, h('div.wing'), h('div.wing.r'), h('div.rim', {}, h('i')), h('div.band', {}, h('div.shine')), h('div.sparks', {}, calm ? [] : each(12, i => h('i', { style: `left:${4 + i * 8}%;--x:${i * 53 % 50 - 25}px;--y:${-(60 + i * 37 % 70)}px;animation-delay:${.15 + (i * 29 % 100) / 90}s` }))),
       top && h('div.top', {}, top), face && h('div.facebox', {}, face), h('div.txt', {}, text, sub && h('div.sub', {}, sub))));
-  el.className = `${k} lv${n}`;
+  el.className = `${k} lv${n} prep`; // everything waits at its first step until the heavy first picture is drawn
   // Long words and names shrink until they fit on one line.
   const box = text.parentNode, wide = Math.max(...[...text.children].map(w => w.offsetWidth));
   if (wide > box.clientWidth) text.style.fontSize = `${parseFloat(getComputedStyle(text).fontSize) * box.clientWidth / wide * .98}px`;
   layer('glow').className = `${k} lv${n}`;
-  if (!calm) setTimeout(() => {
-    if (shoutNow !== el) return;
-    if (k === 'gold') { quake(1); party(110); burst(innerWidth / 2, innerHeight / 2, { n: 70, speed: 1, life: 1100 }); return; }
-    thunder(innerWidth * .16, innerHeight * .52, { power: 2, hue: k === 'hot' ? '255,140,90' : '255,255,255', quiet: true }); thunder(innerWidth * .84, innerHeight * .52, { power: 2, hue: k === 'hot' ? '255,140,90' : '255,255,255', quiet: true, wait: 160 });
-    party(k === 'hot' ? 40 : 100); burst(innerWidth / 2, innerHeight / 2, { n: 60, speed: 1.2, life: 900 });
-  }, 150);
-  if (loud()) HITS[k]();
   shoutNow = el;
-  shoutTimer = setTimeout(() => { el.classList.add('out'); shoutTimer = setTimeout(() => shoutNow === el && hush(), 260); }, ms);
+  const begin = () => {
+    if (shoutNow !== el) return;
+    el.classList.remove('prep'); document.documentElement.classList.toggle('covered', !!vista && worlds);
+    if (loud()) HITS[k]();
+    if (!calm) setTimeout(() => {
+      if (shoutNow !== el) return;
+      if (k === 'gold') { quake(1); party(110); burst(innerWidth / 2, innerHeight / 2, { n: 70, speed: 1, life: 1100 }); return; }
+      const hue = k === 'hot' ? '255,140,90' : '255,255,255';
+      thunder(innerWidth * .16, innerHeight * .52, { power: 2, hue, quiet: true }); thunder(innerWidth * .84, innerHeight * .52, { power: 2, hue, quiet: true, wait: 160 });
+      party(k === 'hot' ? 40 : 100); burst(innerWidth / 2, innerHeight / 2, { n: 60, speed: 1.2, life: 900 });
+    }, 150);
+    shoutTimer = onScreen(ms, () => { document.documentElement.classList.remove('covered'); el.classList.add('out'); shoutTimer = onScreen(260, () => shoutNow === el && hush(), 300); }, 1000);
+  };
+  shoutTimer = onScreen(calm ? 0 : 60, begin, 500);
 }
 // Light sweeping across while one screen changes into the next.
 function wipe(k = 'level', n = 1) {
   if (!shouts || calm) return;
   const el = layer('wipe', h('i'), h('i'), h('i')); el.className = `${k} lv${n}`; if (loud()) HITS.whoosh();
-  setTimeout(() => el.remove(), 950);
+  onScreen(950, () => el.remove());
 }
 // The curtain closes, the results are put behind it, and it opens.
 function curtain(words, behind) {
   if (!shouts || calm) return behind();
   hush(); document.getElementById('wipe')?.remove();
   const el = layer('curtain', h('i'), h('i'), h('b', {}, words)); if (loud()) HITS.curtain();
-  setTimeout(() => { behind(); el.classList.add('open'); setTimeout(() => el.remove(), 1300); }, 1850);
+  onScreen(1850, () => { behind(); onScreen(60, () => { el.classList.add('open'); onScreen(1300, () => el.remove()); }, 500); });
 }
 
 /* ---------- Levels ---------- */
@@ -107,7 +113,7 @@ const hurry = () => { if (shouts && !document.getElementById('shout')) { layer('
 function pop3(top, big, sub, ms = 1700) {
   document.getElementById('banner')?.remove();
   const el = layer('banner', calm ? null : h('div.bubbles', {}, each(12, i => h('i', { style: `left:${i * 8.4}%;--s:${1.6 + (i * 37 % 10) / 4}rem;--c:var(--c${i % 5 + 1});animation-delay:${(i * 29 % 40) / 100}s` }))), h('span', {}, top), h('h2', {}, big), sub && h('p', {}, sub));
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, ms);
+  onScreen(ms, () => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, 800);
 }
 function phoneCall(s) {
   const l = levelOf(s), r = s.result, key = `${s.phase}${s.index}`;

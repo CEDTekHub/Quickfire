@@ -297,6 +297,9 @@ Save my progress (⭐ {})|Guardar mi progreso (⭐ {})|Garder ma progression (�
 level {}|nivel {}|niveau {}|等級 {}|level {}|レベル{}
 Reach star level {}|Alcanza el nivel de estrella {}|Atteins le niveau étoile {}|達到星級 {}|Abutin ang star level {}|スターレベル{}で解放
 Colour {}|Color {}|Couleur {}|顏色 {}|Kulay {}|色 {}
+Animations are off, because this device asks for less movement.|Las animaciones están desactivadas porque este dispositivo pide menos movimiento.|Les animations sont désactivées, car cet appareil demande moins de mouvement.|這個裝置要求減少動態效果，所以動畫已關閉。|Naka-off ang animation dahil humihiling ng mas kaunting galaw ang device na ito.|この端末は動きを減らす設定なので、アニメーションはオフです。
+Turn on animations|Activar animaciones|Activer les animations|開啟動畫|I-on ang animation|アニメーションをオンにする
+Turn off animations|Desactivar animaciones|Désactiver les animations|關閉動畫|I-off ang animation|アニメーションをオフにする
 Join game|Entrar al juego|Rejoindre le jeu|加入遊戲|Sumali sa laro|ゲームに参加
 Use a different PIN|Usar otro PIN|Utiliser un autre PIN|使用其他 PIN 碼|Gumamit ng ibang PIN|別のPINを使う
 That game has ended, or you were removed.|La partida terminó o te han sacado.|La partie est finie, ou tu as été retiré.|遊戲已結束，或你已被移除。|Tapos na ang laro, o inalis ka.|ゲームが終わったか、退出になりました。
