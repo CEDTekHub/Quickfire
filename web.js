@@ -74,6 +74,10 @@ const QFWEB = (() => {
   if (HOST) addEventListener('beforeunload', e => { if (room?.lines.size) e.preventDefault(); });
 
   /* ---------- Phones: a line to the teacher's tab ---------- */
+  const words = s => (typeof say === 'function' ? say(s) : s);
+  // The screen stays awake while a player is in a game, because a sleeping phone or tablet drops out.
+  let lock = null; const awake = async () => { if (HOST || document.hidden || !net.wires.size || (lock && !lock.released)) return; try { lock = await navigator.wakeLock?.request('screen'); } catch { /* it may sleep */ } };
+  const rest = () => setTimeout(() => { if (!net.wires.size) { lock?.release().catch(() => {}); lock = null; } }, 4000);
   const net = { pin: '', link: null, peer: null, conn: null, n: 0, asks: new Map(), wires: new Map(), heard: 0 }, digits = s => String(s ?? '').replace(/\D/g, '').slice(0, 6);
   const fail = (text, status) => Object.assign(new Error(text), { status });
   function unlink() { const p = net.peer; net.link = net.peer = net.conn = null; p?.destroy(); for (const a of net.asks.values()) a.no(fail('The connection dropped. Try again.')); net.asks.clear(); for (const w of [...net.wires.values()]) w.lost(); }
@@ -84,7 +88,7 @@ const QFWEB = (() => {
     if (!window.Peer || !window.RTCPeerConnection) return Promise.reject(fail('This browser cannot join. Try Chrome or Safari.'));
     const made = net.link = new Promise((ok, no) => {
       const p = net.peer = new Peer({ debug: 0 }); let met = false;
-      const stop = e => { clearTimeout(late); no(e); if (net.peer === p) unlink(); }, late = setTimeout(() => stop(fail(met ? 'This phone found the game but could not connect. Use the same Wi-Fi as the big screen, or try another network.' : "Can't reach the game. Check your Wi-Fi.")), 20e3);
+      const stop = e => { clearTimeout(late); no(e); if (net.peer === p) unlink(); }, why = () => fail(met ? 'This phone found the game but could not connect. Use the same Wi-Fi as the big screen and turn off any VPN, then try again.' : "Can't reach the game. Check your Wi-Fi."), late = setTimeout(() => stop(why()), 20e3);
       p.on('open', () => {
         if (net.peer !== p) return; met = true;
         const c = p.connect(roomOf(pin), { reliable: true });
@@ -96,18 +100,20 @@ const QFWEB = (() => {
         });
         c.on('close', () => stop(fail('The connection dropped. Try again.'))); c.on('error', () => stop(fail('The connection dropped. Try again.')));
       });
-      p.on('error', e => { if (net.conn && net.peer === p) return; stop(e.type === 'peer-unavailable' ? fail('No game with that PIN. Check the big screen.', 404) : fail("Can't reach the game. Check your Wi-Fi.")); });
+      p.on('error', e => { if (net.conn && net.peer === p) return; stop(e.type === 'peer-unavailable' ? fail('No game with that PIN. Check the big screen.', 404) : why()); });
     });
     made.catch(() => {}); return made;
   }
   async function ask(pin, path, method, body) {
-    const c = await link(pin);
+    // One more try by itself: the first go at a new network often fails, and nothing has been sent yet.
+    const slow = net.conn ? 0 : setTimeout(() => chip(words('Connecting to the big screen…')), 2500);
+    let c; try { c = await link(pin).catch(e => { if (e.status === 404) throw e; return link(pin); }); } finally { if (slow) { clearTimeout(slow); if (document.getElementById('netchip')?.textContent === words('Connecting to the big screen…')) chip(''); } }
     return new Promise((ok, no) => { const i = ++net.n, t = setTimeout(() => { net.asks.delete(i); no(fail('The big screen did not answer. Try again.')); }, 15e3), end = f => v => { clearTimeout(t); f(v); }; net.asks.set(i, { ok: end(ok), no: end(no) }); c.send({ t: 'ask', i, path, method, body }); });
   }
   if (!HOST) {
     let beat = Date.now(); const hi = () => { if (net.conn?.open) net.conn.send({ t: 'hi' }); };
     setInterval(() => { const t = Date.now(), slept = t - beat > 9e3; beat = t; if (!net.conn) return; if (slept) net.heard = t - 8000; if (t - net.heard > 14e3) return unlink(); hi(); }, 4000);
-    document.addEventListener('visibilitychange', () => { if (document.hidden || !net.conn) return; const c = net.conn, t = Date.now(); hi(); setTimeout(() => { if (net.conn === c && net.heard < t) unlink(); }, 3500); });
+    document.addEventListener('visibilitychange', () => { awake(); if (document.hidden || !net.conn) return; const c = net.conn, t = Date.now(); hi(); setTimeout(() => { if (net.conn === c && net.heard < t) unlink(); }, 3500); });
     const first = digits(new URLSearchParams(location.search).get('pin')); if (first.length === 6) link(first); // connect while they choose a name
   }
 
@@ -137,15 +143,15 @@ const QFWEB = (() => {
     async go() {
       if (this.shut) return;
       if (HOST) { await ready; if (this.shut) return; openRoom(this.pin); this.res = engine({ path: this.path }, false, x => { if (x === null) return; const mine = String(x); setTimeout(() => eventLines(mine, d => this.give(d))); }).res; return; }
-      try { const c = await link(this.pin); if (this.shut) return; this.i = ++net.n; net.wires.set(this.i, this); c.send({ t: 'open', i: this.i, path: this.path }); } catch { this.lost(); }
+      try { const c = await link(this.pin); if (this.shut) return; this.i = ++net.n; net.wires.set(this.i, this); c.send({ t: 'open', i: this.i, path: this.path }); awake(); } catch { this.lost(); }
     }
     lost() {
       net.wires.delete(this.i); if (this.shut || this.again) return;
       this.readyState = 0; this.since ||= Date.now();
       if (Date.now() - this.since > 180e3) { this.since = 0; return this.give('{"phase":"gone"}'); }
-      chip('Reconnecting to the big screen…'); this.again = setTimeout(() => { this.again = 0; this.go(); }, 1200 + Math.random() * 1500);
+      chip(words(Date.now() - this.since > 12e3 ? 'Still reconnecting. Stay on this page and use the same Wi-Fi as the big screen.' : 'Reconnecting to the big screen…')); this.again = setTimeout(() => { this.again = 0; this.go(); }, 1200 + Math.random() * 1500);
     }
-    close() { this.shut = true; this.readyState = 2; clearTimeout(this.again); if (HOST) { this.res?.close(); setTimeout(() => { if (room?.pin === this.pin && !live.has(this.pin)) closeRoom(); }, 300); } else { net.wires.delete(this.i); chip(''); if (net.conn?.open) net.conn.send({ t: 'shut', i: this.i }); } }
+    close() { this.shut = true; this.readyState = 2; clearTimeout(this.again); if (HOST) { this.res?.close(); setTimeout(() => { if (room?.pin === this.pin && !live.has(this.pin)) closeRoom(); }, 300); } else { net.wires.delete(this.i); rest(); chip(''); if (net.conn?.open) net.conn.send({ t: 'shut', i: this.i }); } }
   }
   const live = new Set(); // rooms with a page still listening
   if (HOST) { const go = Stream.prototype.go, close = Stream.prototype.close; Stream.prototype.go = function () { live.add(this.pin); return go.call(this); }; Stream.prototype.close = function () { live.delete(this.pin); return close.call(this); }; }
