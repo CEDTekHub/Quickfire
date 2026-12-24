@@ -79,7 +79,7 @@ function results() {
 // The address, PIN and QR code, plus the switch for the public link.
 function joinCard(s) {
   const u = urls[urlPick];
-  return h('div.panel', { id: 'join' }, h('p.soft', {}, u.anywhere || net.state === 'hosted' ? 'From anywhere, go to' : 'On the same Wi-Fi, go to'), h('p.url', {}, u.url), h('p.soft', {}, 'and enter the PIN'), h('p.pin.grad', {}, `${s.pin.slice(0, 3)} ${s.pin.slice(3)}`),
+  return h('div.panel', { id: 'join' }, h('p.soft', {}, u.anywhere || net.state === 'hosted' ? 'From anywhere, go to' : 'On the same Wi-Fi, go to'), h('p.url', {}, ...u.url.split(/(?<=\/)/).flatMap(t => [t, h('wbr')])), h('p.soft', {}, 'and enter the PIN'), h('p.pin.grad', {}, `${s.pin.slice(0, 3)} ${s.pin.slice(3)}`),
     u.qr && h('div.qr', {}, qrImage(u.qr)),
     net.state !== 'hosted' && h('button', { id: 'net', disabled: net.state === 'opening', 'aria-pressed': String(net.state === 'on'), onclick: attempt(() => send('internet', { on: net.state !== 'on' })) }, { off: 'Let people join from anywhere', opening: 'Opening a link…', on: 'Joining from anywhere is on' }[net.state]),
     net.state !== 'hosted' && h('p.credit', {}, net.state === 'on' ? 'Click to turn it off. It also closes when you end the game. Keep this computer awake.' : 'Makes a public link through localhost.run. Your quizzes and host controls stay private.'),
